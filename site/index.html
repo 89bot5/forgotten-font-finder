@@ -65,7 +65,7 @@ h3{font-size:18px;line-height:1.25;margin:0}
 <div class="bar"><h2 id="count" aria-live="polite">Loading fonts…</h2>
 <label for="sort">Sort <select id="sort"><option value="use">Least used first</option><option value="old">Oldest first</option><option value="az">A to Z</option></select></label>
 <label for="size">Size <input type="range" id="size" min="16" max="72" value="34" style="width:110px;accent-color:var(--red)"></label>
-<button class="btn" id="fav" aria-pressed="false">Starred (0)</button><button class="btn" id="reset">Reset</button></div>
+<button class="btn" id="fav" aria-pressed="false">Starred (0)</button><button class="btn" id="hid" aria-pressed="false">Hidden (0)</button><button class="btn" id="reset">Reset</button></div>
 <ul id="list"></ul><p id="none" hidden></p><button class="btn" id="more" hidden>Show more</button>
 <section class="notes">
 <div><h2>What you may do with them</h2><p>Every font here is free for personal and commercial use, including logos, print, websites and apps. Nearly all use the SIL Open Font License (OFL), which is to fonts roughly what MIT is to code. A few use the Apache or Ubuntu Font License.</p><p>The main limits: you can't sell an OFL font file by itself, licence text stays with the font if you pass it on, and a modified version may need a new name.</p></div>
@@ -78,9 +78,9 @@ h3{font-size:18px;line-height:1.25;margin:0}
 const $=i=>document.getElementById(i),DEF={age:15,use:25,leg:2,cat:'All',txt:'The quick brown fox jumps over 12 lazy dogs',q:'',sort:'use',size:34};
 const LIC={OFL:'OFL',APACHE2:'Apache 2.0',UFL:'Ubuntu Font License'};
 const OPT={use:[[10,'Rarest 10%'],[25,'Rarest 25%'],[50,'Rarest half'],[100,'Any']],leg:[[2,'Good for paragraphs'],[1,'Also headlines'],[0,'Anything']],cat:['All','Serif','Sans Serif','Monospace','Display','Handwriting'].map(x=>[x,x==='Sans Serif'?'Sans':x])};
-let F=[],st={...DEF},stars=new Set(),only=false,shown=30;
-try{const o=JSON.parse(localStorage.getItem('fff')||'{}');for(const k in DEF)if(typeof o.st?.[k]===typeof DEF[k])st[k]=o.st[k];stars=new Set(o.stars||[])}catch{}
-const save=()=>{try{localStorage.setItem('fff',JSON.stringify({st,stars:[...stars]}))}catch{}};
+let F=[],st={...DEF},stars=new Set(),hid=new Set(),view='',R=[],shown=30; // view: '' (filters), 'star' or 'hide'
+try{const o=JSON.parse(localStorage.getItem('fff')||'{}');for(const k in DEF)if(typeof o.st?.[k]===typeof DEF[k])st[k]=o.st[k];stars=new Set(o.stars||[]);hid=new Set(o.hidden||[])}catch{}
+const save=()=>{try{localStorage.setItem('fff',JSON.stringify({st,stars:[...stars],hidden:[...hid]}))}catch{}};
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 for(const k in OPT)for(const[v,l]of OPT[k]){const L=mk('label','',l),i=mk('input');i.type='radio';i.name=k;i.id=k+'-'+String(v).replace(' ','');i.value=v;i.onchange=()=>{st[k]=v;shown=30;draw()};L.prepend(i);$(k).append(L)}
 const sync=()=>{for(const k of['age','txt','q','sort','size'])$(k).value=st[k];for(const k in OPT)for(const i of document.getElementsByName(k))i.checked=i.value===String(st[k])};
@@ -99,20 +99,27 @@ s.f=f;seen.observe(s);
 const b=mk('button','btn',stars.has(f.n)?'Starred':'Star');b.setAttribute('aria-pressed',stars.has(f.n));b.setAttribute('aria-label','Star '+f.n);
 b.onclick=()=>{const on=!stars.delete(f.n);if(on)stars.add(f.n);b.textContent=on?'Starred':'Star';b.setAttribute('aria-pressed',on);head();save()};
 const g=mk('a','btn','Get font');g.href='https://fonts.google.com/specimen/'+encodeURIComponent(f.n).replace(/%20/g,'+');g.target='_blank';g.rel='noopener';g.setAttribute('aria-label','Get '+f.n+' on Google Fonts');
-c.append(b,g);li.append(a,s,c);return li}
-function head(){$('fav').textContent=`Starred (${stars.size})`;$('fav').setAttribute('aria-pressed',only)}
+const h=mk('button','btn hide');
+const lab=()=>{const on=hid.has(f.n);h.textContent=on?'Unhide':'Hide';h.setAttribute('aria-label',(on?'Unhide ':'Hide ')+f.n)};lab();
+h.onclick=()=>{if(!hid.delete(f.n))hid.add(f.n);lab();head();save();if(view==='star')return;
+// The font no longer belongs in this list: take its row out and keep the page where it is.
+const next=(li.nextElementSibling||li.previousElementSibling)?.querySelector('.hide');R=R.filter(x=>x!==f);seen.unobserve(s);li.remove();
+const n=$('list').children.length;if(n<shown&&R[n])$('list').append(row(R[n]));foot();next?.focus({preventScroll:true})};
+c.append(b,h,g);li.append(a,s,c);return li}
+function head(){$('fav').textContent=`Starred (${stars.size})`;$('fav').setAttribute('aria-pressed',view==='star');$('hid').textContent=`Hidden (${hid.size})`;$('hid').setAttribute('aria-pressed',view==='hide')}
 function draw(){$('ageo').textContent=st.age;document.documentElement.style.setProperty('--z',st.size+'px');
 const q=st.q.trim().toLowerCase();
-const R=F.filter(f=>only?stars.has(f.n):f.age>=st.age&&f.r>F.length*(1-st.use/100)&&f.g>=st.leg&&(st.cat==='All'||f.c===st.cat)&&(!q||(f.n+' '+f.by).toLowerCase().includes(q)));
+R=F.filter(f=>view==='star'?stars.has(f.n):view==='hide'?hid.has(f.n):!hid.has(f.n)&&f.age>=st.age&&f.r>F.length*(1-st.use/100)&&f.g>=st.leg&&(st.cat==='All'||f.c===st.cat)&&(!q||(f.n+' '+f.by).toLowerCase().includes(q)));
 R.sort(st.sort==='az'?(a,b)=>a.n.localeCompare(b.n):st.sort==='old'?(a,b)=>b.age-a.age||b.r-a.r:(a,b)=>b.r-a.r);
-$('count').textContent=`${R.length} ${only?'starred ':''}font${R.length===1?'':'s'}${only?'':R.length===1?' matches':' match'}`;
-seen.disconnect();$('list').replaceChildren(...R.slice(0,shown).map(row));const end=R.length<=shown;$('more').hidden=!R.length;$('more').disabled=end;$('more').textContent=end?'End':'Show more';
-$('none').hidden=R.length>0;$('none').textContent=only?'Nothing starred yet. Star a font and it will show up here.':'No fonts fit all of these. Try a wider usage range or a lower age.';head();save()}
+seen.disconnect();$('list').replaceChildren(...R.slice(0,shown).map(row));foot();head();save()}
+function foot(){$('count').textContent=`${R.length} ${{star:'starred ',hide:'hidden '}[view]||''}font${R.length===1?'':'s'}${view?'':R.length===1?' matches':' match'}`;
+const end=R.length<=shown;$('more').hidden=!R.length;$('more').disabled=end;$('more').textContent=end?'End':'Show more';
+$('none').hidden=R.length>0;$('none').textContent=view==='star'?'Nothing starred yet. Star a font and it will show up here.':view==='hide'?'Nothing hidden. Hide a font and you can bring it back from here.':'No fonts fit all of these. Try a wider usage range or a lower age.'}
 for(const k of['age','q','sort'])$(k).oninput=()=>{st[k]=k==='age'?+$(k).value:$(k).value;shown=30;draw()};
 $('txt').oninput=()=>{st.txt=$('txt').value;for(const p of document.querySelectorAll('.s:not(.bad)'))p.textContent=st.txt||DEF.txt;save()};
 $('size').oninput=()=>{st.size=+$('size').value;document.documentElement.style.setProperty('--z',st.size+'px');save()};
-$('fav').onclick=()=>{only=!only;shown=30;draw()};$('more').onclick=()=>{shown+=30;draw()};
-$('reset').onclick=()=>{st={...DEF};only=false;shown=30;sync();draw()};
+for(const[i,v]of[['fav','star'],['hid','hide']])$(i).onclick=()=>{view=view===v?'':v;shown=30;draw()};$('more').onclick=()=>{shown+=30;draw()};
+$('reset').onclick=()=>{st={...DEF};view='';shown=30;sync();draw()};
 sync();
 fetch('fonts.json').then(r=>r.json()).then(({asOf,fonts})=>{$('asof').textContent=new Date(asOf+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});const now=Date.now(),Y=365.2425*864e5;
 F=fonts.map(([n,by,c,l,a,cy,v,r,g,k,w])=>({n,by,c,l,d:a,cy,v,r,g,k,w,age:(now-(cy?new Date(cy,11,31):new Date(a+'T00:00')))/Y}));
