@@ -54,7 +54,8 @@ h3{font-size:18px;line-height:1.25;margin:0}
 .s{font-size:var(--z,34px);line-height:1.35;overflow-wrap:anywhere;margin:0}
 .s.wait{opacity:.15}.s.bad{font:15px Archivo,Arial,sans-serif;color:var(--dim)}
 .act{display:flex;flex-wrap:wrap;gap:6px}.act a{display:flex;align-items:center;text-decoration:none}
-#more{display:block;margin:24px auto}
+#more{display:block;margin:24px auto}#more[hidden]{display:none}
+#more:disabled{color:var(--dim);border-color:var(--dim);background:none;opacity:.6;cursor:default}
 #none{padding-block:40px;font-size:18px}
 @media(max-width:900px){li{grid-template-columns:minmax(0,1fr)}.s{font-size:min(var(--z,34px),9vw)}}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px;padding-block:36px 56px}
@@ -105,7 +106,7 @@ const q=st.q.trim().toLowerCase();
 const R=F.filter(f=>only?stars.has(f.n):f.age>=st.age&&f.r>F.length*(1-st.use/100)&&f.g>=st.leg&&(st.cat==='All'||f.c===st.cat)&&(!q||(f.n+' '+f.by).toLowerCase().includes(q)));
 R.sort(st.sort==='az'?(a,b)=>a.n.localeCompare(b.n):st.sort==='old'?(a,b)=>b.age-a.age||b.r-a.r:(a,b)=>b.r-a.r);
 $('count').textContent=`${R.length} ${only?'starred ':''}font${R.length===1?'':'s'}${only?'':R.length===1?' matches':' match'}`;
-seen.disconnect();$('list').replaceChildren(...R.slice(0,shown).map(row));$('more').hidden=R.length<=shown;
+seen.disconnect();$('list').replaceChildren(...R.slice(0,shown).map(row));const end=R.length<=shown;$('more').hidden=!R.length;$('more').disabled=end;$('more').textContent=end?'End':'Show more';
 $('none').hidden=R.length>0;$('none').textContent=only?'Nothing starred yet. Star a font and it will show up here.':'No fonts fit all of these. Try a wider usage range or a lower age.';head();save()}
 for(const k of['age','q','sort'])$(k).oninput=()=>{st[k]=k==='age'?+$(k).value:$(k).value;shown=30;draw()};
 $('txt').oninput=()=>{st.txt=$('txt').value;for(const p of document.querySelectorAll('.s:not(.bad)'))p.textContent=st.txt||DEF.txt;save()};
