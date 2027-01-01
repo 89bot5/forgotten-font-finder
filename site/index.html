@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Forgotten font finder</title>
+<meta name="claude:search" content="A filterable catalogue of free fonts that are old, rarely used and still readable. Set a minimum age, a usage range, a legibility level and a style, type your own preview text, and star the ones you like. Yellow control band over a white list of large type samples. Like a Google Fonts browser sorted by least popular.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161512);--ink:light-dark(#17150f,#f4f0e4);--dim:light-dark(#5d584b,#b3ad9c);--line:light-dark(#17150f,#575244);--band:#ffcf24;--red:light-dark(#c3201a,#ff8575)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#17150f;padding-block:28px 24px;color-scheme:light}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 6px}
+header p{margin:0 0 22px;max-width:64ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 36px}
+fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative;display:flex;align-items:center;min-height:44px;padding:4px 13px;border:1.5px solid #17150f;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.seg label:has(:checked){background:#17150f;color:#fff}
+.seg label:has(:focus-visible){outline:3px solid #c3201a;outline-offset:2px}
+input[type=range]{width:100%;height:44px;accent-color:#17150f;margin:0}
+input[type=text],select{width:100%;height:44px;border:1.5px solid #17150f;border-radius:0;background:#fff;color:#17150f;padding:0 12px}
+</style>
+<header><div class="in">
+<h1>Forgotten font finder</h1>
+<p>Free fonts that have been around for years and that hardly anyone uses. Change any filter and the list updates.</p>
+<div class="grid">
+<div><label class="lab" for="age">At least <output id="ageo">15</output> years old</label><input type="range" id="age" min="0" max="25" value="15"></div>
+<fieldset><legend>Usage</legend><div class="seg" id="use"></div></fieldset>
+<fieldset><legend>Legibility</legend><div class="seg" id="leg"></div></fieldset>
+<fieldset><legend>Style</legend><div class="seg" id="cat"></div></fieldset>
+<div><label class="lab" for="txt">Preview text</label><input type="text" id="txt" maxlength="120" autocomplete="off"></div>
+<div><label class="lab" for="q">Font or designer name</label><input type="text" id="q" autocomplete="off" placeholder="Any"></div>
+</div></div></header>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding-block:18px;border-bottom:3px solid var(--line)}
+.bar h2{font-size:22px;line-height:1.2;margin:0;flex:1 1 220px}
+.bar select{width:auto;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.bar label{display:flex;align-items:center;gap:8px}
+.btn{min-height:44px;padding:4px 14px;border:1.5px solid var(--line);background:none;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--bg)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:230px minmax(0,1fr) auto;gap:8px 28px;align-items:center;padding-block:18px;border-bottom:1px solid var(--line)}
+h3{font-size:18px;line-height:1.25;margin:0}
+.m{font-size:14px;color:var(--dim);margin:3px 0 0}.m b{color:var(--red);font-weight:600}
+.s{font-size:var(--z,34px);line-height:1.35;overflow-wrap:anywhere;margin:0}
+.s.wait{opacity:.15}.s.bad{font:15px Archivo,Arial,sans-serif;color:var(--dim)}
+.act{display:flex;flex-wrap:wrap;gap:6px}.act a{display:flex;align-items:center;text-decoration:none}
+#more{display:block;margin:24px auto}
+#none{padding-block:40px;font-size:18px}
+@media(max-width:900px){li{grid-template-columns:minmax(0,1fr)}.s{font-size:min(var(--z,34px),9vw)}}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 40px;padding-block:36px 56px}
+.notes h2{font-size:20px;margin:8px 0 4px}.notes p{margin:0 0 10px;max-width:66ch}
+</style>
+<main class="in">
+<div class="bar"><h2 id="count" aria-live="polite">Loading fonts…</h2>
+<label for="sort">Sort <select id="sort"><option value="use">Least used first</option><option value="old">Oldest first</option><option value="az">A to Z</option></select></label>
+<label for="size">Size <input type="range" id="size" min="16" max="72" value="34" style="width:110px;accent-color:var(--red)"></label>
+<button class="btn" id="fav" aria-pressed="false">Starred (0)</button><button class="btn" id="reset">Reset</button></div>
+<ul id="list"></ul><p id="none" hidden></p><button class="btn" id="more" hidden>Show more</button>
+<section class="notes">
+<div><h2>What you may do with them</h2><p>Every font here is free for personal and commercial use, including logos, print, websites and apps. Nearly all use the SIL Open Font License (OFL), which is to fonts roughly what MIT is to code. A few use the Apache or Ubuntu Font License.</p><p>The main limits: you can't sell an OFL font file by itself, licence text stays with the font if you pass it on, and a modified version may need a new name.</p></div>
+<div><h2>How age is worked out</h2><p>The earlier of two dates: when the font joined Google Fonts (which opened in 2010), or the first year in its copyright notice. A copyright year can refer to an earlier drawing of the same design. A font could also be older than either date shows.</p></div>
+<div><h2>How usage is measured</h2><p>Google Fonts views over the past year, as of <span id="asof"></span>, ranked among the <span id="tot"></span> English text fonts here. Copies that people download and host themselves aren't counted.</p></div>
+<div><h2>How legibility is judged</h2><p>Symbol, barcode and primarily non-English families are left out. The rest are sorted using Google's own style tags. The old fonts in the less-used half were also checked by eye. It's a guide, so trust the preview.</p></div>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),DEF={age:15,use:25,leg:2,cat:'All',txt:'The quick brown fox jumps over 12 lazy dogs',q:'',sort:'use',size:34};
+const LIC={OFL:'OFL',APACHE2:'Apache 2.0',UFL:'Ubuntu Font License'};
+const OPT={use:[[10,'Rarest 10%'],[25,'Rarest 25%'],[50,'Rarest half'],[100,'Any']],leg:[[2,'Good for paragraphs'],[1,'Also headlines'],[0,'Anything']],cat:['All','Serif','Sans Serif','Monospace','Display','Handwriting'].map(x=>[x,x==='Sans Serif'?'Sans':x])};
+let F=[],st={...DEF},stars=new Set(),only=false,shown=30;
+try{const o=JSON.parse(localStorage.getItem('fff')||'{}');for(const k in DEF)if(typeof o.st?.[k]===typeof DEF[k])st[k]=o.st[k];stars=new Set(o.stars||[])}catch{}
+const save=()=>{try{localStorage.setItem('fff',JSON.stringify({st,stars:[...stars]}))}catch{}};
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+for(const k in OPT)for(const[v,l]of OPT[k]){const L=mk('label','',l),i=mk('input');i.type='radio';i.name=k;i.id=k+'-'+String(v).replace(' ','');i.value=v;i.onchange=()=>{st[k]=v;shown=30;draw()};L.prepend(i);$(k).append(L)}
+const sync=()=>{for(const k of['age','txt','q','sort','size'])$(k).value=st[k];for(const k in OPT)for(const i of document.getElementsByName(k))i.checked=i.value===String(st[k])};
+const nf=new Intl.NumberFormat('en',{notation:'compact',maximumSignificantDigits:3});
+const loaded={};
+// Load each family only when its sample is near the screen.
+function load(f){return loaded[f.n]??=new Promise((ok,no)=>{const it=f.w.endsWith('i'),w=parseInt(f.w)||400,l=mk('link');l.rel='stylesheet';
+l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(f.n).replace(/%20/g,'+')+(it?':ital,wght@1,'+w:w!==400?':wght@'+w:'')+'&display=block';
+l.onerror=no;l.onload=()=>document.fonts.load(`${it?'italic ':''}${w} 20px "${f.n}"`).then(a=>a.length?ok():no(),no);document.head.append(l)})}
+const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const p=e.target,f=p.f;seen.unobserve(p);
+load(f).then(()=>{p.style.fontFamily=`"${f.n}"`;p.style.fontWeight=parseInt(f.w)||400;if(f.w.endsWith('i'))p.style.fontStyle='italic';p.classList.remove('wait')},()=>{p.className='s bad';p.textContent='Preview didn’t load. Open the font page to see it.'})}},{rootMargin:'300px'});
+function row(f){const li=mk('li'),a=mk('div'),s=mk('p','s wait',st.txt||DEF.txt),c=mk('div','act');
+a.append(mk('h3','',f.n));const m=mk('p','m');m.append(mk('b','',f.cy?'© '+f.cy:'Added '+f.d.slice(0,4)),` · ${nf.format(f.v)} views a year`);
+a.append(m,mk('p','m',`${f.c}, ${f.k} style${f.k>1?'s':''} · ${LIC[f.l]}`),mk('p','m',f.by));
+s.f=f;seen.observe(s);
+const b=mk('button','btn',stars.has(f.n)?'Starred':'Star');b.setAttribute('aria-pressed',stars.has(f.n));b.setAttribute('aria-label','Star '+f.n);
+b.onclick=()=>{const on=!stars.delete(f.n);if(on)stars.add(f.n);b.textContent=on?'Starred':'Star';b.setAttribute('aria-pressed',on);head();save()};
+const g=mk('a','btn','Get font');g.href='https://fonts.google.com/specimen/'+encodeURIComponent(f.n).replace(/%20/g,'+');g.target='_blank';g.rel='noopener';g.setAttribute('aria-label','Get '+f.n+' on Google Fonts');
+c.append(b,g);li.append(a,s,c);return li}
+function head(){$('fav').textContent=`Starred (${stars.size})`;$('fav').setAttribute('aria-pressed',only)}
+function draw(){$('ageo').textContent=st.age;document.documentElement.style.setProperty('--z',st.size+'px');
+const q=st.q.trim().toLowerCase();
+const R=F.filter(f=>only?stars.has(f.n):f.age>=st.age&&f.r>F.length*(1-st.use/100)&&f.g>=st.leg&&(st.cat==='All'||f.c===st.cat)&&(!q||(f.n+' '+f.by).toLowerCase().includes(q)));
+R.sort(st.sort==='az'?(a,b)=>a.n.localeCompare(b.n):st.sort==='old'?(a,b)=>b.age-a.age||b.r-a.r:(a,b)=>b.r-a.r);
+$('count').textContent=`${R.length} ${only?'starred ':''}font${R.length===1?'':'s'}${only?'':R.length===1?' matches':' match'}`;
+seen.disconnect();$('list').replaceChildren(...R.slice(0,shown).map(row));$('more').hidden=R.length<=shown;
+$('none').hidden=R.length>0;$('none').textContent=only?'Nothing starred yet. Star a font and it will show up here.':'No fonts fit all of these. Try a wider usage range or a lower age.';head();save()}
+for(const k of['age','q','sort'])$(k).oninput=()=>{st[k]=k==='age'?+$(k).value:$(k).value;shown=30;draw()};
+$('txt').oninput=()=>{st.txt=$('txt').value;for(const p of document.querySelectorAll('.s:not(.bad)'))p.textContent=st.txt||DEF.txt;save()};
+$('size').oninput=()=>{st.size=+$('size').value;document.documentElement.style.setProperty('--z',st.size+'px');save()};
+$('fav').onclick=()=>{only=!only;shown=30;draw()};$('more').onclick=()=>{shown+=30;draw()};
+$('reset').onclick=()=>{st={...DEF};only=false;shown=30;sync();draw()};
+sync();
+fetch('fonts.json').then(r=>r.json()).then(({asOf,fonts})=>{$('asof').textContent=new Date(asOf+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});const now=Date.now(),Y=365.2425*864e5;
+F=fonts.map(([n,by,c,l,a,cy,v,r,g,k,w])=>({n,by,c,l,d:a,cy,v,r,g,k,w,age:(now-(cy?new Date(cy,11,31):new Date(a+'T00:00')))/Y}));
+$('tot').textContent=F.length.toLocaleString('en');draw()}).catch(()=>{$('count').textContent='The font list didn’t load. Reload the page to try again.'});
+}
+</script></body></html>

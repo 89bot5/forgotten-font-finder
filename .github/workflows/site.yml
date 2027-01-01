@@ -1,0 +1,49 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 11 2 * *" # 2nd of each month
+  workflow_dispatch: # "Run workflow" button: refreshes the data too
+
+permissions:
+  contents: write # commit the refreshed font list
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Refresh font data
+        if: github.event_name != 'push'
+        run: |
+          git clone --quiet --depth 1 --filter=blob:none --no-checkout https://github.com/google/fonts "$RUNNER_TEMP/fonts"
+          git -C "$RUNNER_TEMP/fonts" sparse-checkout set --no-cone '/*/*/METADATA.pb' '/tags/all/families.csv'
+          git -C "$RUNNER_TEMP/fonts" checkout --quiet
+          git clone --quiet --depth 1 https://github.com/radames/google-fonts-analytics-archive "$RUNNER_TEMP/stats"
+          python3 scripts/build.py "$RUNNER_TEMP/fonts" "$RUNNER_TEMP/stats"
+
+      - name: Commit refreshed data
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/fonts.json
+          git diff --cached --quiet || { git commit -m "Refresh font data" && git push; }
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: deploy
